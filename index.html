@@ -1,0 +1,84 @@
+<?php
+// PHP code for validation and saving user data
+$name = $email = $password = $confirm_password = "";
+$errors = [];
+$success = "";
+
+if($_SERVER["REQUEST_METHOD"]=="POST"){
+
+    $name = trim($_POST["name"]);
+    $email = trim($_POST["email"]);
+    $password = $_POST["password"];
+    $confirm_password = $_POST["confirm_password"];
+
+    // Validation
+    if(empty($name)) $errors['name'] = "Name is required";
+    if(empty($email)) $errors['email'] = "Email is required";
+    elseif(!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email'] = "Invalid email format";
+
+    if(empty($password)) $errors['password'] = "Password is required";
+    elseif(strlen($password)<6) $errors['password'] = "Password must be at least 6 characters";
+
+    if(empty($confirm_password)) $errors['confirm_password'] = "Confirm password required";
+    elseif($password !== $confirm_password) $errors['confirm_password'] = "Passwords do not match";
+
+    if(empty($errors)){
+        $file = "users.json";
+
+        if(!file_exists($file)) file_put_contents($file, json_encode([]));
+
+        $data = json_decode(file_get_contents($file), true);
+
+        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+
+        $data[] = [
+            "name"=>$name,
+            "email"=>$email,
+            "password"=>$hashedPassword
+        ];
+
+        file_put_contents($file, json_encode($data, JSON_PRETTY_PRINT));
+
+        $success = "Registration Successful!";
+        $name = $email = "";
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Registration</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+<h2>User Registration</h2>
+
+<form id="regForm" method="POST">
+    <label>Name:</label>
+    <input type="text" name="name" value="<?= $name ?>">
+    <span class="error"><?= $errors['name'] ?? '' ?></span>
+
+    <label>Email:</label>
+    <input type="text" name="email" value="<?= $email ?>">
+    <span class="error"><?= $errors['email'] ?? '' ?></span>
+
+    <label>Password:</label>
+    <input type="password" name="password">
+    <span class="error"><?= $errors['password'] ?? '' ?></span>
+
+    <label>Confirm Password:</label>
+    <input type="password" name="confirm_password">
+    <span class="error"><?= $errors['confirm_password'] ?? '' ?></span>
+
+    <button type="submit">Register</button>
+</form>
+
+<p class="success"><?= $success ?></p>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
